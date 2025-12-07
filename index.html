@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>ID ngẫu nhiên</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+    }
+
+    /* Ô hiển thị ID ở góc trái trên */
+    .id-box {
+      position: fixed;        /* luôn dính 1 chỗ trên màn hình */
+      top: 10px;
+      left: 10px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      background-color: #f9f9f9;
+      font-size: 16px;
+      font-weight: 500;
+    }
+
+    /* Khung danh sách bạn bè dưới ID */
+    .friends-panel {
+      position: fixed;
+      top: 60px;     /* thấp hơn ô ID một chút */
+      left: 10px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      background-color: #ffffff;
+      min-width: 260px;
+      font-size: 14px;
+    }
+
+    .friends-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .friends-header span {
+      font-weight: 600;
+    }
+
+    .friends-header button {
+      padding: 4px 8px;
+      border-radius: 4px;
+      border: 1px solid #888;
+      background-color: #f0f0f0;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .friends-header button:hover {
+      background-color: #e0e0e0;
+    }
+
+    #friendsList {
+      list-style: none;   /* bỏ dấu chấm đầu dòng */
+      max-height: 200px;
+      overflow-y: auto;   /* nhiều bạn thì cuộn */
+    }
+
+    #friendsList li {
+      padding: 4px 6px;
+      border-bottom: 1px dashed #ddd;
+      font-family: "JetBrains Mono", "Fira Code", monospace;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    #friendsList li:hover {
+      background-color: #f5f5f5;
+    }
+
+    /* Bảng chat ở góc phải dưới */
+    .chat-box {
+      position: fixed;
+      right: 10px;
+      bottom: 10px;
+      width: 340px;
+      max-height: 70vh;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      background-color: #ffffff;
+      display: none; /* ẩn khi chưa chọn bạn */
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .chat-header {
+      padding: 8px 10px;
+      background-color: #f3f3f3;
+      border-bottom: 1px solid #ddd;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .chat-header button {
+      border: none;
+      background: none;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .chat-messages {
+      flex: 1;
+      padding: 8px;
+      overflow-y: auto;
+      font-size: 13px;
+    }
+
+    .chat-message {
+      margin-bottom: 6px;
+      max-width: 90%;
+      padding: 4px 6px;
+      border-radius: 4px;
+      word-wrap: break-word;
+    }
+
+    .chat-message.me {
+      background-color: #e1f5fe;
+      margin-left: auto;
+      text-align: right;
+    }
+
+    .chat-message.them {
+      background-color: #f0f0f0;
+      margin-right: auto;
+      text-align: left;
+    }
+
+    .chat-message img {
+      max-width: 100%;
+      border-radius: 4px;
+      display: block;
+    }
+
+    .chat-input-area {
+      border-top: 1px solid #ddd;
+      padding: 6px;
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .chat-input-area input {
+      flex: 1;
+      padding: 4px 6px;
+      font-size: 13px;
+    }
+
+    .chat-input-area button {
+      padding: 4px 8px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Chỉ hiển thị chữ ID ở góc trên bên trái -->
+  <div class="id-box" id="userIdBox">
+    ID của bạn là: đang tạo...
+  </div>
+
+  <!-- Khung danh sách bạn bè -->
+  <div class="friends-panel">
+    <div class="friends-header">
+      <span>Danh sách bạn bè</span>
+      <button id="addFriendBtn">Thêm bạn</button>
+    </div>
+    <ul id="friendsList">
+      <!-- Các ID bạn bè sẽ được thêm vào đây -->
+    </ul>
+  </div>
+
+  <!-- Bảng chat -->
+  <div class="chat-box" id="chatBox">
+    <div class="chat-header">
+      <span id="chatTitle">Chat</span>
+      <button id="closeChatBtn">✕</button>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <!-- Tin nhắn sẽ hiển thị ở đây -->
+    </div>
+    <div class="chat-input-area">
+      <button id="addImageBtn">Ảnh</button>
+      <input type="text" id="chatInput" placeholder="Nhập tin nhắn...">
+      <button id="sendMsgBtn">Gửi</button>
+    </div>
+  </div>
+
+  <!-- input ẩn để chọn hình ảnh -->
+  <input type="file" id="imageInput" accept="image/*" style="display:none">
+
+  <script>
+    // ====== TẠO ID NGẪU NHIÊN CHO NGƯỜI DÙNG ======
+    function randomDigits(length) {
+      let result = "";
+      for (let i = 0; i < length; i++) {
+        result += Math.floor(Math.random() * 10); // số từ 0 đến 9
+      }
+      return result;
+    }
+
+    // Tạo ID dạng XX-XXXX-XXXX giống ví dụ 10-7878-9996
+    function generateUserId() {
+      const part1 = randomDigits(2); // 2 số
+      const part2 = randomDigits(4); // 4 số
+      const part3 = randomDigits(4); // 4 số
+      return `${part1}-${part2}-${part3}`;
+    }
+
+    // ====== LƯU / TẢI DỮ LIỆU LOCALSTORAGE ======
+    const STORAGE_KEY_FRIENDS = "friends_list_demo";
+    const STORAGE_KEY_CHATS   = "chats_data_demo";
+
+    let friends = [];              // mảng ID bạn bè
+    let chats = {};                // { friendId: [ {from, type, text?, imageData?, time}, ... ] }
+    let currentChatFriend = null;  // friendId đang chat
+
+    function loadFriends() {
+      const data = localStorage.getItem(STORAGE_KEY_FRIENDS);
+      if (data) {
+        try {
+          friends = JSON.parse(data);
+        } catch (e) {
+          friends = [];
+        }
+      }
+    }
+
+    function saveFriends() {
+      localStorage.setItem(STORAGE_KEY_FRIENDS, JSON.stringify(friends));
+    }
+
+    function loadChats() {
+      const data = localStorage.getItem(STORAGE_KEY_CHATS);
+      if (data) {
+        try {
+          chats = JSON.parse(data);
+        } catch (e) {
+          chats = {};
+        }
+      }
+    }
+
+    function saveChats() {
+      localStorage.setItem(STORAGE_KEY_CHATS, JSON.stringify(chats));
+    }
+
+    // ====== HIỂN THỊ DANH SÁCH BẠN BÈ ======
+    function renderFriends() {
+      const list = document.getElementById("friendsList");
+      list.innerHTML = ""; // xóa cũ
+
+      friends.forEach(function (friendId) {
+        const li = document.createElement("li");
+        li.textContent = friendId;
+
+        // Khi bấm vào ID bạn bè -> mở chat với người đó
+        li.addEventListener("click", function () {
+          openChatWithFriend(friendId);
+        });
+
+        list.appendChild(li);
+      });
+    }
+
+    // ====== BẢNG CHAT ======
+    function openChatWithFriend(friendId) {
+      currentChatFriend = friendId;
+
+      const chatBox = document.getElementById("chatBox");
+      const chatTitle = document.getElementById("chatTitle");
+
+      chatTitle.textContent = "Chat với: " + friendId;
+      chatBox.style.display = "flex";
+
+      renderChatMessages();
+    }
+
+    function closeChat() {
+      const chatBox = document.getElementById("chatBox");
+      chatBox.style.display = "none";
+      currentChatFriend = null;
+    }
+
+    function renderChatMessages() {
+      const container = document.getElementById("chatMessages");
+      container.innerHTML = "";
+
+      if (!currentChatFriend) return;
+
+      const msgs = chats[currentChatFriend] || [];
+
+      msgs.forEach(msg => {
+        const div = document.createElement("div");
+        div.classList.add("chat-message");
+        if (msg.from === "me") {
+          div.classList.add("me");
+        } else {
+          div.classList.add("them");
+        }
+
+        // Tin nhắn dạng hình ảnh
+        if (msg.type === "image" && msg.imageData) {
+          const img = document.createElement("img");
+          img.src = msg.imageData;
+          div.appendChild(img);
+        } else {
+          // Mặc định là text (để tương thích với dữ liệu cũ chưa có type)
+          const text = document.createElement("span");
+          text.textContent = msg.text || "";
+          div.appendChild(text);
+        }
+
+        container.appendChild(div);
+      });
+
+      // Cuộn xuống cuối cùng
+      container.scrollTop = container.scrollHeight;
+    }
+
+    // ====== GỬI TIN NHẮN (TEXT) – CÓ CHỐNG GỬI TRÙNG ======
+    let lastSend = {
+      friendId: null,
+      text: "",
+      time: 0
+    };
+
+    function sendMessage() {
+      if (!currentChatFriend) return;
+
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (text === "") return;
+
+      const now = Date.now();
+      // Nếu trong vòng 500ms gửi lại cùng 1 nội dung cho cùng 1 người -> bỏ, tránh bị hi hi
+      if (
+        lastSend.friendId === currentChatFriend &&
+        lastSend.text === text &&
+        now - lastSend.time < 500
+      ) {
+        return;
+      }
+      lastSend = {
+        friendId: currentChatFriend,
+        text: text,
+        time: now
+      };
+
+      if (!chats[currentChatFriend]) {
+        chats[currentChatFriend] = [];
+      }
+
+      // Thêm tin nhắn text của "mình"
+      chats[currentChatFriend].push({
+        from: "me",
+        type: "text",
+        text: text,
+        time: now
+      });
+
+      saveChats();
+      renderChatMessages();
+      input.value = "";
+      input.focus();
+    }
+
+    // ====== GỬI HÌNH ẢNH ======
+    function sendImage(file) {
+      if (!currentChatFriend || !file) return;
+      if (!file.type.startsWith("image/")) {
+        alert("Vui lòng chọn file hình ảnh!");
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const imageData = e.target.result; // base64
+
+        if (!chats[currentChatFriend]) {
+          chats[currentChatFriend] = [];
+        }
+
+        chats[currentChatFriend].push({
+          from: "me",
+          type: "image",
+          imageData: imageData,
+          time: Date.now()
+        });
+
+        saveChats();
+        renderChatMessages();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ====== NÚT "THÊM BẠN" ======
+    function setupAddFriend() {
+      const btn = document.getElementById("addFriendBtn");
+      btn.addEventListener("click", function () {
+        const friendId = prompt("Nhập ID bạn bè (ví dụ: 10-1111-2222):");
+        if (!friendId) {
+          return; // bấm Cancel hoặc bỏ trống thì thôi
+        }
+
+        const trimmed = friendId.trim();
+        if (trimmed === "") {
+          alert("ID không được để trống!");
+          return;
+        }
+
+        // Tránh thêm trùng
+        if (friends.includes(trimmed)) {
+          alert("ID này đã có trong danh sách bạn bè!");
+          return;
+        }
+
+        friends.push(trimmed);
+        saveFriends();
+        renderFriends();
+      });
+    }
+
+    // ====== KHỞI TẠO ======
+    document.addEventListener("DOMContentLoaded", function () {
+      // Gán ID ngẫu nhiên cho người dùng
+      const userId = generateUserId();
+      const box = document.getElementById("userIdBox");
+      box.textContent = "ID của bạn là: " + userId;
+
+      // Tải dữ liệu cũ (nếu có)
+      loadFriends();
+      loadChats();
+
+      // Vẽ lại danh sách bạn bè
+      renderFriends();
+
+      // Khởi tạo nút Thêm bạn
+      setupAddFriend();
+
+      // Sự kiện gửi tin nhắn
+      document.getElementById("sendMsgBtn").addEventListener("click", sendMessage);
+      document.getElementById("chatInput").addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault(); // tránh hành vi mặc định gây gửi 2 lần
+          sendMessage();
+        }
+      });
+
+      // Nút đóng chat
+      document.getElementById("closeChatBtn").addEventListener("click", closeChat);
+
+      // Nút thêm hình ảnh
+      const addImageBtn = document.getElementById("addImageBtn");
+      const imageInput = document.getElementById("imageInput");
+
+      addImageBtn.addEventListener("click", function () {
+        if (!currentChatFriend) {
+          alert("Hãy chọn 1 bạn trong danh sách để chat trước đã!");
+          return;
+        }
+        imageInput.click(); // mở thư viện
+      });
+
+      imageInput.addEventListener("change", function () {
+        const file = imageInput.files[0];
+        if (file) {
+          sendImage(file);
+          imageInput.value = ""; // reset để lần sau chọn lại được
+        }
+      });
+    });
+  </script>
+
+</body>
+</html>
